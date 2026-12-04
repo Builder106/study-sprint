@@ -49,6 +49,12 @@ export default defineConfig(() => ({
             minSize: 100 * 1024,
             maxSize: 400 * 1024,
             priority: 10,
+          }, {
+            name: 'vendor',
+            test: /[\\/]node_modules[\\/]/,
+            minSize: 100 * 1024,
+            maxSize: 400 * 1024,
+            priority: 1,
           }],
         },
       },
