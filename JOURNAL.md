@@ -3,6 +3,10 @@
 > Dated log of decisions, pivots, incidents, and quotes. Add entries as things happen —
 > retrospectives need this raw material to land. Reverse-chronological; one paragraph max per entry.
 
+## 2026-12-08: Showed only your own data, counted in your timezone #bug #rls
+
+Since the October 24 RLS change, reading `study_goals` and `study_sessions` also returns public profiles' and room members' rows, but the client still assumed RLS meant "mine". The dashboard listed other people's goals and their sessions counted toward XP and charge. Every "my data" query now filters on the owner. Separately, analytics came from the `analytics_summary` SQL function (UTC days) while the charge page was computed in the browser (local days), so the two disagreed. Analytics is now computed in the browser from the same charge code, which needs no database migration. `analytics_summary` is still in the database but the app no longer calls it. Any new query on goals or sessions has to name the owner.
+
 ## 2026-12-08: Fixed the blank production page #incident #build
 
 The live site rendered nothing and threw `TypeError: r is not a function` from a vendor chunk. The size-capped vendor groups added on 2026-12-03 produced chunks that import each other in a cycle, so one could run before its dependency. `output.strictExecutionOrder` keeps import order and the chunks stay under 500 kB. CI stayed green because the smoke suite ran on the dev server, which never chunks the app. It now builds and previews the production bundle, with the easter-egg preview opted in so its tests still have a panel.
