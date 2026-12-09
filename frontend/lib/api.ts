@@ -1,6 +1,11 @@
 import { supabase } from './supabase';
 import type { TablesUpdate } from './database.types';
-import { computeGamificationProfile, type GamificationProfile } from './gamification';
+import {
+  type AnalyticsSummary,
+  computeAnalyticsSummary,
+  computeGamificationProfile,
+  type GamificationProfile,
+} from './gamification';
 import type { Goal, GoalStatus, SessionQuality, StudySession } from './types';
 
 const SUPABASE_URL = (import.meta.env.VITE_SUPABASE_URL as string).replace(/\/$/, '');
@@ -429,20 +434,6 @@ async function updateMyProfileImpl(
 // Phase 3 — syllabus parser and Google Calendar integration migrated to
 // Supabase Edge Functions.
 
-interface AnalyticsResult {
-  daily: { date: string; minutes: number }[];
-  hourly: { hour: number; minutes: number }[];
-  weekday: { dow: number; minutes: number }[];
-  by_subject: { subject: string; minutes: number }[];
-  totals: {
-    minutes: number;
-    sessions_last_365: number;
-    current_charge_pct: number;
-    days_since_empty: number;
-    longest_days_since_empty: number;
-  };
-}
-
 interface LeaderboardResult {
   entries: { username: string; display_name: string | null; weekly_minutes: number }[];
 }
@@ -561,10 +552,9 @@ export const api = {
     updateSessionImpl(sessionId, input),
   deleteSession: (sessionId: string) => deleteSessionImpl(sessionId),
 
-  async analyticsSummary(): Promise<AnalyticsResult> {
-    const { data, error } = await supabase.rpc('analytics_summary');
-    if (error) throw new ApiError(500, error.message);
-    return data as AnalyticsResult;
+  async analyticsSummary(): Promise<AnalyticsSummary> {
+    const [sessions, links] = await Promise.all([listOwnSessions(), listOwnSubjectLinks()]);
+    return computeAnalyticsSummary(sessions, links, timeZone());
   },
 
   async gamificationProfile(): Promise<GamificationProfile> {

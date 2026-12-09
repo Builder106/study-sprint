@@ -574,8 +574,7 @@ test.describe('PR smoke suite', () => {
     page.on('request', (request) => {
       if (
         ['POST', 'PUT', 'PATCH', 'DELETE'].includes(request.method()) &&
-        new URL(request.url()).pathname.startsWith('/rest/v1/') &&
-        new URL(request.url()).pathname !== '/rest/v1/rpc/analytics_summary'
+        new URL(request.url()).pathname.startsWith('/rest/v1/')
       ) writes.push(request.url());
     });
     await page.goto('/?easter-eggs=1');
@@ -1006,6 +1005,10 @@ test.describe('PR smoke suite', () => {
 
     await page.goto('/garden');
     await expect(page.getByText(/^0% charged$/i)).toBeVisible();
+    await page.goto('/analytics');
+    await expect(page.getByText('Your analytics.')).toBeVisible();
+    await expect(page.getByText('Current charge')).toBeVisible();
+    await expect(page.getByText('0%', { exact: true })).toBeVisible();
   });
 
   test('registers a student and creates a goal', async ({ page, localBackend }) => {

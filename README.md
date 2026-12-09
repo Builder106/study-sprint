@@ -51,7 +51,7 @@ Stopwatch and Pomodoro modes with phase labels, ambient-sound focus tools, and a
 <details>
 <summary><b>Study charge + analytics</b></summary>
 
-Every focused minute adds charge, capped at +20 for two hours in a day. Charge drains by 8 points each day, and staying above empty unlocks achievements. Analytics shows per-subject time distribution, hour-of-day heatmap, day-of-week breakdown, and current and longest charge runs through `analytics_summary` and Recharts.
+Every focused minute adds charge, capped at +20 for two hours in a day. Charge drains by 8 points each day, and staying above empty unlocks achievements. Analytics shows per-subject time distribution, hour-of-day heatmap, day-of-week breakdown, and current and longest charge runs with Recharts, counted in your own timezone.
 
 </details>
 

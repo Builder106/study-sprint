@@ -1,5 +1,9 @@
 import { assert, assertEquals } from '@std/assert';
-import { computeGamificationProfile, type GamificationSession } from './gamification.ts';
+import {
+  computeAnalyticsSummary,
+  computeGamificationProfile,
+  type GamificationSession,
+} from './gamification.ts';
 
 // Build a UTC ISO timestamp N days before today at a given UTC hour.
 // All tests use tz="UTC" so localDateKey(ts, "UTC") == the UTC calendar date.
@@ -269,4 +273,70 @@ Deno.test('session older than 365 days falls back to charge 0 default', () => {
   const p = computeGamificationProfile([session('old', 400, 60)], new Set(), 'UTC');
   assertEquals(p.total_sessions, 1);
   assertEquals(p.xp, 60); // multiplier 1.0
+});
+
+// ── Analytics summary ───────────────────────────────────────────────────────
+
+function goalSession(
+  goalId: string,
+  daysAgo: number,
+  minutes: number,
+  utcHour = 12,
+): GamificationSession & { goal_id: string } {
+  return {
+    ...session(`${goalId}-${daysAgo}-${utcHour}`, daysAgo, minutes, null, utcHour),
+    goal_id: goalId,
+  };
+}
+
+const unlockedIds = (sessions: GamificationSession[]) =>
+  computeGamificationProfile(sessions, new Set(), 'UTC').achievements
+    .filter((a) => a.unlocked)
+    .map((a) => a.id);
+
+Deno.test('a session at midnight counts as hour 0', () => {
+  const sessions = [goalSession('a', 1, 30, 0)];
+  assertEquals(computeAnalyticsSummary(sessions, [], 'UTC').hourly, [{ hour: 0, minutes: 30 }]);
+  assert(unlockedIds(sessions).includes('night_owl'));
+  assert(unlockedIds(sessions).includes('dawn_patrol'));
+});
+
+Deno.test('analytics buckets days and hours in the given timezone', () => {
+  // 02:00 UTC is 21:00 the evening before at UTC-5.
+  const sessions = [goalSession('a', 2, 45, 2)];
+  const summary = computeAnalyticsSummary(sessions, [], 'Etc/GMT+5');
+  const localDay = isoAt(3).slice(0, 10);
+  assertEquals(summary.daily.length, 365);
+  assertEquals(summary.daily.filter((d) => d.minutes > 0), [{ date: localDay, minutes: 45 }]);
+  assertEquals(summary.hourly, [{ hour: 21, minutes: 45 }]);
+  assertEquals(summary.weekday, [{
+    dow: new Date(`${localDay}T00:00:00Z`).getUTCDay(),
+    minutes: 45,
+  }]);
+});
+
+Deno.test('analytics totals match the charge profile', () => {
+  const sessions = [1, 2, 3, 5, 8].map((day) => goalSession('a', day, 90, 3));
+  for (const tz of ['UTC', 'Etc/GMT+5', 'Pacific/Auckland']) {
+    const { totals } = computeAnalyticsSummary(sessions, [], tz);
+    const profile = computeGamificationProfile(sessions, new Set(), tz);
+    assertEquals(totals.current_charge_pct, profile.current_charge_pct);
+    assertEquals(totals.days_since_empty, profile.days_since_empty);
+    assertEquals(totals.longest_days_since_empty, profile.longest_days_since_empty);
+    assertEquals(totals.minutes, 450);
+    assertEquals(totals.sessions_last_365, 5);
+  }
+});
+
+Deno.test('analytics sums minutes per subject, largest first', () => {
+  const sessions = [goalSession('a', 1, 20), goalSession('b', 2, 50), goalSession('c', 3, 5)];
+  const links = [
+    { goal_id: 'a', subject: 'Math' },
+    { goal_id: 'a', subject: 'Writing' },
+    { goal_id: 'b', subject: 'Writing' },
+  ];
+  assertEquals(computeAnalyticsSummary(sessions, links, 'UTC').by_subject, [
+    { subject: 'Writing', minutes: 70 },
+    { subject: 'Math', minutes: 20 },
+  ]);
 });

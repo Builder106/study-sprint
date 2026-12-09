@@ -85,11 +85,22 @@ function localDateKey(loggedAt: string | Date, tz: string): string {
   }
 }
 
-export function computeGamificationProfile(
-  sessions: GamificationSession[],
-  subjectNames: Set<string>,
-  tz: string,
-): GamificationProfile {
+export interface AnalyticsSummary {
+  daily: { date: string; minutes: number }[];
+  hourly: { hour: number; minutes: number }[];
+  weekday: { dow: number; minutes: number }[];
+  by_subject: { subject: string; minutes: number }[];
+  totals: {
+    minutes: number;
+    sessions_last_365: number;
+    current_charge_pct: number;
+    days_since_empty: number;
+    longest_days_since_empty: number;
+  };
+}
+
+// The one place charge is calculated, so the analytics and charge pages agree.
+function chargeHistory(sessions: GamificationSession[], tz: string) {
   // Bucket sessions into local-tz dates so the charge boundary matches the
   // user's calendar day, not UTC midnight.
   const dayMinutes = new Map<string, number>();
@@ -122,7 +133,6 @@ export function computeGamificationProfile(
     charge[i] = Math.min(100, Math.max(0, charge[i - 1] - DECAY_PER_DAY + gain));
   }
   const currentChargePct = charge[charge.length - 1];
-  const reachedFullCharge = charge.some((c) => c >= 100);
 
   // days_since_empty: consecutive days (ending today) where charge > 0.
   // Note: charge[0] is always 0, so charge[i] > 0 only occurs for i >= 1.
@@ -135,6 +145,59 @@ export function computeGamificationProfile(
   const daysSinceEmpty = daysSinceEmptyEndingOn[daysSinceEmptyEndingOn.length - 1];
   let longestDaysSinceEmpty = 0;
   for (const v of daysSinceEmptyEndingOn) if (v > longestDaysSinceEmpty) longestDaysSinceEmpty = v;
+
+  return { daily, charge, currentChargePct, daysSinceEmpty, longestDaysSinceEmpty };
+}
+
+function sumBy<K>(entries: [K, number][]): [K, number][] {
+  const totals = new Map<K, number>();
+  for (const [key, minutes] of entries) totals.set(key, (totals.get(key) ?? 0) + minutes);
+  return [...totals];
+}
+
+export function computeAnalyticsSummary(
+  sessions: (GamificationSession & { goal_id: string })[],
+  subjectLinks: { goal_id: string; subject: string }[],
+  tz: string,
+): AnalyticsSummary {
+  const history = chargeHistory(sessions, tz);
+  const hourly = sumBy(sessions.map((s) => [localHour(s.logged_at, tz), s.duration_minutes]));
+  const weekday = sumBy(sessions.map((s) => [
+    new Date(`${localDateKey(s.logged_at, tz)}T00:00:00Z`).getUTCDay(),
+    s.duration_minutes,
+  ]));
+  const bySubject = sumBy(sessions.flatMap((s) =>
+    subjectLinks
+      .filter((link) => link.goal_id === s.goal_id)
+      .map((link): [string, number] => [link.subject, s.duration_minutes])
+  ));
+  return {
+    daily: history.daily,
+    hourly: hourly.sort(([a], [b]) => a - b).map(([hour, minutes]) => ({ hour, minutes })),
+    weekday: weekday.sort(([a], [b]) => a - b).map(([dow, minutes]) => ({ dow, minutes })),
+    by_subject: bySubject
+      .sort(([, a], [, b]) => b - a)
+      .map(([subject, minutes]) => ({ subject, minutes })),
+    totals: {
+      minutes: history.daily.reduce((sum, day) => sum + day.minutes, 0),
+      sessions_last_365: history.daily.filter((day) => day.minutes > 0).length,
+      current_charge_pct: Math.round(history.currentChargePct),
+      days_since_empty: history.daysSinceEmpty,
+      longest_days_since_empty: history.longestDaysSinceEmpty,
+    },
+  };
+}
+
+export function computeGamificationProfile(
+  sessions: GamificationSession[],
+  subjectNames: Set<string>,
+  tz: string,
+): GamificationProfile {
+  const { daily, charge, currentChargePct, daysSinceEmpty, longestDaysSinceEmpty } = chargeHistory(
+    sessions,
+    tz,
+  );
+  const reachedFullCharge = charge.some((c) => c >= 100);
 
   const chargeByDate = new Map<string, number>();
   for (let i = 0; i < daily.length; i++) {

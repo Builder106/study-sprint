@@ -22,6 +22,7 @@ sequenceDiagram
     App-->>User: Charge and achievements update
 
     User->>App: View analytics
-    App->>DB: analytics_summary(userId) RPC
-    DB-->>App: heatmap, subject breakdown, charge runs
+    App->>DB: read your sessions and subjects
+    DB-->>App: session history
+    App->>App: build heatmap, subject totals and charge runs in your timezone
     App-->>User: Analytics dashboard
