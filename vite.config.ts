@@ -42,6 +42,9 @@ export default defineConfig(() => ({
     chunkSizeWarningLimit: 500,
     rolldownOptions: {
       output: {
+        // The capped vendor chunks import each other in a cycle. Without this
+        // a chunk can run before its dependency and the page renders blank.
+        strictExecutionOrder: true,
         codeSplitting: {
           groups: [{
             name: 'three',
