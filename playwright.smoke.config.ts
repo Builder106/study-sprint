@@ -17,13 +17,17 @@ export default defineConfig({
     video: 'off',
   },
   webServer: {
-    command: `node_modules/.bin/vite --host 127.0.0.1 --port ${port} --strictPort`,
+    // Serve the production bundle: chunking bugs never show on the dev server.
+    command:
+      `node_modules/.bin/vite build && node_modules/.bin/vite preview --host 127.0.0.1 --port ${port} --strictPort`,
     url: baseURL,
     reuseExistingServer: false,
-    timeout: 30_000,
+    timeout: 180_000,
     env: {
       VITE_SUPABASE_URL: 'http://127.0.0.1:54321',
       VITE_SUPABASE_PUBLISHABLE_KEY: 'local-smoke-publishable-key',
+      // The preview panel is dev-only unless a build opts in, and its tests need it.
+      VITE_LANDING_EASTER_EGG_PREVIEW: 'true',
     },
   },
   projects: [
