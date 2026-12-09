@@ -1,10 +1,6 @@
 import { supabase } from './supabase';
 import type { TablesUpdate } from './database.types';
-import {
-  computeGamificationProfile,
-  type GamificationProfile,
-  type GamificationSession,
-} from './gamification';
+import { computeGamificationProfile, type GamificationProfile } from './gamification';
 import type { Goal, GoalStatus, SessionQuality, StudySession } from './types';
 
 const SUPABASE_URL = (import.meta.env.VITE_SUPABASE_URL as string).replace(/\/$/, '');
@@ -89,10 +85,13 @@ function rowToGoal(row: GoalRow | null | undefined): Goal {
   };
 }
 
+// Row-level security also lets a user read public profiles' and room members'
+// rows, so every query for "my" data has to name the owner.
 async function listGoalsImpl(): Promise<{ goals: Goal[] }> {
   const { data, error } = await supabase
     .from('goals_with_stats')
     .select('*')
+    .eq('user_id', await getUserId())
     .order('created_at', { ascending: false });
   if (error) throw new ApiError(500, error.message);
   return { goals: (data ?? []).map((r) => rowToGoal(r as GoalRow)) };
@@ -103,6 +102,7 @@ async function getGoalImpl(id: string): Promise<{ goal: Goal }> {
     .from('goals_with_stats')
     .select('*')
     .eq('id', id)
+    .eq('user_id', await getUserId())
     .maybeSingle();
   if (error) throw new ApiError(500, error.message);
   if (!data) throw new ApiError(404, 'Goal not found');
@@ -516,6 +516,38 @@ function rpcError(message: string): ApiError {
   return new ApiError(500, message);
 }
 
+const SESSION_PAGE = 1000;
+
+// The signed-in user's whole history, read in pages to stay under the row cap.
+async function listOwnSessions() {
+  const userId = await getUserId();
+  const page = (from: number) =>
+    supabase
+      .from('study_sessions')
+      .select('id, goal_id, duration_minutes, quality, logged_at, study_goals!inner(user_id)')
+      .eq('study_goals.user_id', userId)
+      .order('id')
+      .range(from, from + SESSION_PAGE - 1);
+  const sessions: NonNullable<Awaited<ReturnType<typeof page>>['data']> = [];
+  for (;;) {
+    const { data, error } = await page(sessions.length);
+    if (error) throw new ApiError(500, error.message);
+    sessions.push(...(data ?? []));
+    if ((data?.length ?? 0) < SESSION_PAGE) return sessions;
+  }
+}
+
+// goal_subjects is readable only by the goal's owner, so needs no filter.
+async function listOwnSubjectLinks(): Promise<{ goal_id: string; subject: string }[]> {
+  const { data, error } = await supabase.from('goal_subjects').select('goal_id, subjects ( name )');
+  if (error) throw new ApiError(500, error.message);
+  return (data ?? []).flatMap((row) =>
+    row.subjects ? [{ goal_id: row.goal_id, subject: row.subjects.name }] : []
+  );
+}
+
+const timeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+
 export const api = {
   listGoals: listGoalsImpl,
   getGoal: (id: string) => getGoalImpl(id),
@@ -536,23 +568,9 @@ export const api = {
   },
 
   async gamificationProfile(): Promise<GamificationProfile> {
-    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
-    // RLS filters both queries to the caller's own data.
-    const [sessionsRes, linksRes] = await Promise.all([
-      supabase
-        .from('study_sessions')
-        .select('id, duration_minutes, quality, logged_at'),
-      supabase.from('goal_subjects').select('subjects ( name )'),
-    ]);
-    if (sessionsRes.error) throw new ApiError(500, sessionsRes.error.message);
-    if (linksRes.error) throw new ApiError(500, linksRes.error.message);
-    const sessions: GamificationSession[] = sessionsRes.data ?? [];
-    const subjectNames = new Set<string>(
-      (linksRes.data ?? [])
-        .map((row: { subjects: { name: string } | null }) => row.subjects?.name)
-        .filter((n): n is string => typeof n === 'string'),
-    );
-    return computeGamificationProfile(sessions, subjectNames, tz);
+    const [sessions, links] = await Promise.all([listOwnSessions(), listOwnSubjectLinks()]);
+    const subjectNames = new Set(links.map((link) => link.subject));
+    return computeGamificationProfile(sessions, subjectNames, timeZone());
   },
 
   googleStatus() {

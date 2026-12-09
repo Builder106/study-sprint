@@ -5,6 +5,9 @@ const LOCAL_SUPABASE_URL = 'http://127.0.0.1:54321';
 const ACCESS_TOKEN = 'local-smoke-access-token';
 const USER_ID = '00000000-0000-4000-8000-000000000001';
 const FIXTURE_TIMESTAMP = '2026-01-01T00:00:00.000Z';
+// Row-level security lets a signed-in user read public profiles' rows, so the
+// fixture returns this goal and its session unless a query names the owner.
+const OTHER_GOAL_TITLE = 'Another account goal';
 const LANDING_RENDERER_READY_TIMEOUT = 20_000;
 
 type JsonObject = Record<string, unknown>;
@@ -104,6 +107,26 @@ class LocalSupabaseBackend {
 
   get sessionCount(): number {
     return this.sessions.length;
+  }
+
+  addGoal(title: string): void {
+    const id = `smoke-goal-${this.nextGoalNumber++}`;
+    this.goals.set(id, this.goal(id, title));
+  }
+
+  private goal(id: string, title: string): FixtureGoal {
+    return {
+      id,
+      title,
+      description: null,
+      target_hours: 20,
+      status: 'Active',
+      target_date: null,
+      created_at: FIXTURE_TIMESTAMP,
+      updated_at: FIXTURE_TIMESTAMP,
+      logged_minutes: 0,
+      subjects: [],
+    };
   }
 
   async install(page: Page): Promise<void> {
@@ -220,7 +243,10 @@ class LocalSupabaseBackend {
         await this.json(route, 200, goal);
         return;
       }
-      await this.json(route, 200, [...this.goals.values()]);
+      const others = url.searchParams.get('user_id') === `eq.${USER_ID}`
+        ? []
+        : [this.goal('other-goal', OTHER_GOAL_TITLE)];
+      await this.json(route, 200, [...this.goals.values(), ...others]);
       return;
     }
 
@@ -245,7 +271,21 @@ class LocalSupabaseBackend {
     }
 
     if (url.pathname === '/rest/v1/study_sessions' && request.method() === 'GET') {
-      await this.json(route, 200, this.sessions);
+      const owned = url.searchParams.get('study_goals.user_id') === `eq.${USER_ID}` ||
+        url.searchParams.has('goal_id');
+      const others = owned ? [] : [{
+        id: 'other-session',
+        goal_id: 'other-goal',
+        duration_minutes: 240,
+        quality: 5,
+        logged_at: new Date().toISOString(),
+      }];
+      await this.json(route, 200, [...this.sessions, ...others]);
+      return;
+    }
+
+    if (url.pathname === '/rest/v1/goal_subjects' && request.method() === 'GET') {
+      await this.json(route, 200, []);
       return;
     }
 
@@ -953,6 +993,20 @@ test.describe('PR smoke suite', () => {
       });
     }
   }
+
+  test("shows only the signed-in account's goals and study time", async ({ page, localBackend }) => {
+    localBackend.addGoal('My own goal');
+    await page.goto('/register');
+    await page.getByPlaceholder('name@example.com').fill('owner@example.com');
+    await page.locator('input[type="password"]').fill('Sprint-42-go');
+    await page.getByRole('button', { name: /Create account/ }).click();
+    await expect(page).toHaveURL(/\/dashboard$/);
+    await expect(page.getByText('My own goal')).toBeVisible();
+    await expect(page.getByText(OTHER_GOAL_TITLE)).toHaveCount(0);
+
+    await page.goto('/garden');
+    await expect(page.getByText(/^0% charged$/i)).toBeVisible();
+  });
 
   test('registers a student and creates a goal', async ({ page, localBackend }) => {
     await page.goto('/');

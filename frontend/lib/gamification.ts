@@ -1,6 +1,7 @@
 // Gamification profile computation. Mirrors the original Express handler in
 // backend/routes/gamification.js — moved client-side for the Supabase migration
-// since the input is just the caller's own sessions + subjects (RLS-protected).
+// since the input is just the caller's own sessions + subjects. Callers must
+// filter to the owner: RLS also exposes public and room members' rows.
 
 export interface GamificationSession {
   id: string;
