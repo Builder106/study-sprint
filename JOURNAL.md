@@ -3,6 +3,10 @@
 > Dated log of decisions, pivots, incidents, and quotes. Add entries as things happen —
 > retrospectives need this raw material to land. Reverse-chronological; one paragraph max per entry.
 
+## 2026-12-08: Fixed the blank production page #incident #build
+
+The live site rendered nothing and threw `TypeError: r is not a function` from a vendor chunk. The size-capped vendor groups added on 2026-12-03 produced chunks that import each other in a cycle, so one could run before its dependency. `output.strictExecutionOrder` keeps import order and the chunks stay under 500 kB. CI stayed green because the smoke suite ran on the dev server, which never chunks the app. It now builds and previews the production bundle, with the easter-egg preview opted in so its tests still have a panel.
+
 ## 2026-11-06: Rebuilt the trailer as Closed Circuit #milestone #video #decision
 
 TheInterval read as generic: a flat bolt icon, a contribution grid, counters and a donut on a dark gradient. The new trailer tells the charge model as electricity. One session closes a switch and sends current into the bolt, stepping away opens it and the bolt drains, an arc closes the gap on day two, MON to SUN ignite, then the whole board runs into a crash at 36 s. The bolt is the landing sculpture standing on a Blender circuit board. Blender exports a view-projection matrix per frame, so the canvas overlay draws current, arcs, sparks and readouts exactly on the rendered traces and masks them behind the bolt's silhouette. `trailer/scene/board.py` is the single source for layout, shots, charge curve, arcs and captions, and the music is still the LMMS cue with a synthesized hum and crackle layer 3 to 9 dB under it. Readouts keep the seeded account's 173 hours, 93 sessions and 52 days. Blender and HyperFrames both render on the Mac GPU: the VM has none, and the first long Blender pass stalled while the Mac idled and was then lost when /private/tmp was cleared, so renders now run under caffeinate, resume after the last saved frame, and write outside the repository.
