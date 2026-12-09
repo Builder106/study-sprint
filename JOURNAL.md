@@ -3,6 +3,10 @@
 > Dated log of decisions, pivots, incidents, and quotes. Add entries as things happen —
 > retrospectives need this raw material to land. Reverse-chronological; one paragraph max per entry.
 
+## 2026-12-09: Stopped committing the demo password #security #e2e
+
+The two e2e demo accounts live on the production project and their password, `demo123`, was written in the feature files, the bootstrap script and CONTRIBUTING.md. Feature files now say `<demo password>` and the steps read `E2E_DEMO_PASSWORD` from the gitignored `.env`. `bootstrap-demo.ts` refuses to run without it. Both live accounts were changed to a new random password, and `demo123` no longer signs in. The old value is still in git history, so treat it as public. Also regenerated `package-lock.json` after a Dependabot bump left it out of sync with `package.json` (`npm ci` failed on redux).
+
 ## 2026-12-08: Showed only your own data, counted in your timezone #bug #rls
 
 Since the October 24 RLS change, reading `study_goals` and `study_sessions` also returns public profiles' and room members' rows, but the client still assumed RLS meant "mine". The dashboard listed other people's goals and their sessions counted toward XP and charge. Every "my data" query now filters on the owner. Separately, analytics came from the `analytics_summary` SQL function (UTC days) while the charge page was computed in the browser (local days), so the two disagreed. Analytics is now computed in the browser from the same charge code, which needs no database migration. `analytics_summary` is still in the database but the app no longer calls it. Any new query on goals or sessions has to name the owner.
