@@ -30,9 +30,13 @@ const SUPABASE_URL = Deno.env.get('SUPABASE_URL') ?? Deno.env.get('VITE_SUPABASE
 const SECRET_KEY = Deno.env.get('SUPABASE_SECRET_KEY');
 
 const DEMO_EMAIL = Deno.env.get('E2E_DEMO_EMAIL') ?? 'demo@studysprint.app';
-const DEMO_PASSWORD = Deno.env.get('E2E_DEMO_PASSWORD') ?? 'demo123';
+const DEMO_PASSWORD = Deno.env.get('E2E_DEMO_PASSWORD');
 const SETTINGS_EMAIL = Deno.env.get('E2E_SETTINGS_EMAIL') ?? 'demo-settings@studysprint.app';
-const SETTINGS_PASSWORD = Deno.env.get('E2E_SETTINGS_PASSWORD') ?? 'demo123';
+
+if (!DEMO_PASSWORD) {
+  console.error('bootstrap-demo: E2E_DEMO_PASSWORD must be set (put it in .env).');
+  Deno.exit(1);
+}
 
 if (!SUPABASE_URL || !SECRET_KEY) {
   console.error(
@@ -136,7 +140,7 @@ async function main() {
   // ── Settings-only user ───────────────────────────────────────────────────
   // No starter data — settings.feature never inspects dashboard state.
   console.log(`bootstrap-demo: target user is ${SETTINGS_EMAIL}`);
-  const settingsId = await ensureUser(SETTINGS_EMAIL, SETTINGS_PASSWORD);
+  const settingsId = await ensureUser(SETTINGS_EMAIL, DEMO_PASSWORD);
   await wipeUserData(settingsId);
   console.log(`bootstrap-demo: ready. user_id=${settingsId} email=${SETTINGS_EMAIL}`);
 }

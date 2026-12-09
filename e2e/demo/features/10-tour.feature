@@ -9,7 +9,7 @@ Feature: UI tour — the charging loop
   # dark and light passes because this scenario mutates state.
 
   Scenario: A day's worth of sessions keeps the charge alive
-    Given I am logged in as "demo@studysprint.app" with password "demo123"
+    Given I am logged in as "demo@studysprint.app" with password "<demo password>"
 
     # Beat 1 — the hook: open on the payoff, not a login screen.
     When I navigate to the study charge page

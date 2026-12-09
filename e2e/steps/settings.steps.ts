@@ -1,6 +1,6 @@
 import { createBdd } from 'playwright-bdd';
 import { expect } from '@playwright/test';
-import { supabaseUrl } from './supabase';
+import { supabaseUrl, withDemoPassword } from './supabase';
 
 const { When, Then } = createBdd();
 
@@ -15,9 +15,9 @@ When('I navigate to the settings page', async ({ page }) => {
 When(
   'I enter the current password {string}, new password {string}, and confirmation {string}',
   async ({ page }, current: string, next: string, confirm: string) => {
-    await page.locator('#current-password').fill(current);
-    await page.locator('#new-password').fill(next);
-    await page.locator('#confirm-password').fill(confirm);
+    await page.locator('#current-password').fill(withDemoPassword(current));
+    await page.locator('#new-password').fill(withDemoPassword(next));
+    await page.locator('#confirm-password').fill(withDemoPassword(confirm));
   },
 );
 
@@ -79,7 +79,7 @@ Then(
     const res = await fetch(`${url}/auth/v1/admin/users/${userId}`, {
       method: 'PUT',
       headers: { ...headers, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ password }),
+      body: JSON.stringify({ password: withDemoPassword(password) }),
     });
     if (!res.ok) {
       throw new Error(`admin updateUser ${res.status}: ${await res.text()}`);

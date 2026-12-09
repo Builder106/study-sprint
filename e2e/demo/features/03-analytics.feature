@@ -3,7 +3,7 @@ Feature: Demo — Analytics and study charge
   # Record after `deno task seed:demo` so the heatmap and battery have data.
 
   Background:
-    Given I am logged in as "demo@studysprint.app" with password "demo123"
+    Given I am logged in as "demo@studysprint.app" with password "<demo password>"
 
   Scenario: Demonstrate analytics heatmap and study charge
     When I navigate to the analytics page

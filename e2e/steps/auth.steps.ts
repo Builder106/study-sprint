@@ -1,5 +1,6 @@
 import { createBdd } from 'playwright-bdd';
 import { expect } from '@playwright/test';
+import { withDemoPassword } from './supabase';
 
 const { Given, When, Then } = createBdd();
 
@@ -31,7 +32,7 @@ When(
       await wipeUserByEmail(email);
     }
     await page.fill('input[type="email"]', uniqueEmail);
-    await page.fill('input[type="password"]', password);
+    await page.fill('input[type="password"]', withDemoPassword(password));
   },
 );
 
@@ -119,7 +120,7 @@ When(
     await page.goto('/login');
     await page.waitForLoadState('networkidle');
     await page.fill('input[type="email"]', email);
-    await page.fill('input[type="password"]', password);
+    await page.fill('input[type="password"]', withDemoPassword(password));
   },
 );
 

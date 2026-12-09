@@ -1,6 +1,6 @@
 import { createBdd } from 'playwright-bdd';
 import { expect } from '@playwright/test';
-import { getUserId, rest } from './supabase';
+import { getUserId, rest, withDemoPassword } from './supabase';
 
 const { Given, When, Then } = createBdd();
 
@@ -16,7 +16,7 @@ Given(
     await page.goto('/login');
     await page.waitForLoadState('networkidle');
     await page.fill('input[type="email"]', email);
-    await page.fill('input[type="password"]', password);
+    await page.fill('input[type="password"]', withDemoPassword(password));
     await page.click('button[type="submit"]');
 
     // Race the redirect against the in-form alert. Without this, a rejected

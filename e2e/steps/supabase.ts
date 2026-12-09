@@ -10,6 +10,17 @@ import type { Page } from '@playwright/test';
 // gets them automatically). If neither is set, we surface a loud error
 // instead of falling back to localhost.
 
+// Feature files write "<demo password>" instead of the real password, which
+// lives in E2E_DEMO_PASSWORD (.env is gitignored). Other text passes through.
+export function withDemoPassword(text: string): string {
+  if (!text.includes('<demo password>')) return text;
+  const password = process.env.E2E_DEMO_PASSWORD;
+  if (!password) {
+    throw new Error('e2e: E2E_DEMO_PASSWORD is not set. Add it to .env, see CONTRIBUTING.md.');
+  }
+  return text.replaceAll('<demo password>', password);
+}
+
 export function supabaseUrl(): string {
   const url = process.env.SUPABASE_URL ?? process.env.VITE_SUPABASE_URL;
   if (!url) {

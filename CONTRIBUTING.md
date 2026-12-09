@@ -127,7 +127,7 @@ the suite to clear the login screen:
   which temporarily mutates its own password. Isolating it from the
   workhorse account prevents parallel-worker login races.
 
-Both share the same password (`demo123`) and are provisioned by
+Both share one password, read from `E2E_DEMO_PASSWORD` in `.env`, and are provisioned by
 [`e2e/setup/bootstrap-demo.ts`](e2e/setup/bootstrap-demo.ts).
 
 Required env vars (loaded automatically from `.env`, no exports needed):
@@ -137,6 +137,7 @@ Required env vars (loaded automatically from `.env`, no exports needed):
 VITE_SUPABASE_URL=https://<project-ref>.supabase.co
 VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_…
 SUPABASE_SECRET_KEY=sb_secret_…   # only needed for test:setup
+E2E_DEMO_PASSWORD=…               # any strong value; test:setup applies it
 ```text
 
 The secret key never leaves your machine — `bootstrap-demo.ts` is the
