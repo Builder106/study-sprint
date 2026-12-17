@@ -84,7 +84,7 @@
     "motion": "npm:motion@15.0.2",
     "next-themes": "npm:next-themes@0.4.6",
     "react": "npm:react@19.3.1",
-    "react-day-picker": "npm:react-day-picker@10.0.2",
+    "react-day-picker": "npm:react-day-picker@10.0.3",
     "react-dnd": "npm:react-dnd@16.0.1",
     "react-dnd-html5-backend": "npm:react-dnd-html5-backend@16.0.1",
     "react-dom": "npm:react-dom@19.3.1",
@@ -111,7 +111,7 @@
     "playwright-bdd": "npm:playwright-bdd@^9.2.1",
     "tailwindcss": "npm:tailwindcss@4.3.5",
     "typescript": "npm:typescript@~7.0.2",
-    "vite": "npm:vite@8.4.2",
+    "vite": "npm:vite@8.4.3",
     "supabase": "npm:supabase@^3.6.0",
     "@axe-core/playwright": "npm:@axe-core/playwright@^4.14.1"
   },
