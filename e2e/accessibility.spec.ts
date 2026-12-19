@@ -161,6 +161,21 @@ for (const theme of THEMES) {
           await page.goto(target.path, { waitUntil: 'domcontentloaded' });
           await expect(page.getByRole('main')).toBeVisible();
           await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+          // Axe reports "incomplete" while text is still fading or counting in,
+          // so let finite entrance animations and web fonts settle before scanning.
+          await page.evaluate(async () => {
+            await document.fonts.ready;
+            const finite = document
+              .getAnimations()
+              .filter((animation) =>
+                animation.playState === 'running' &&
+                animation.effect?.getComputedTiming().iterations !== Infinity,
+              );
+            const settled = Promise.all(
+              finite.map((animation) => animation.finished.catch(() => undefined)),
+            );
+            await Promise.race([settled, new Promise((resolve) => setTimeout(resolve, 3000))]);
+          });
 
           const results = await new AxeBuilder({ page })
             .options({
