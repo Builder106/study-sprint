@@ -35,7 +35,10 @@ const WCAG_TAGS = [
   'best-practice',
 ];
 const AAA_RULES = {
-  'color-contrast-enhanced': { enabled: true },
+  // AAA 7:1 contrast is opt-in: the project targets WCAG 2.2 AA by default.
+  'color-contrast-enhanced': {
+    enabled: process.env.PLAYWRIGHT_A11Y_AAA_CONTRAST === '1',
+  },
   'identical-links-same-purpose': { enabled: true },
   'meta-refresh-no-exceptions': { enabled: true },
 };
