@@ -164,8 +164,10 @@ for (const theme of THEMES) {
           await page.goto(target.path, { waitUntil: 'domcontentloaded' });
           await expect(page.getByRole('main')).toBeVisible();
           await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-          // Axe reports "incomplete" while text is still fading or counting in,
-          // so let finite entrance animations and web fonts settle before scanning.
+          // Axe reports "incomplete" while text is still fading, counting in, or
+          // sitting over a lazy-loaded image or chunk. Let the network go quiet,
+          // then let finite entrance animations and web fonts settle before scanning.
+          await page.waitForLoadState('networkidle', { timeout: 5000 }).catch(() => undefined);
           await page.evaluate(async () => {
             await document.fonts.ready;
             const finite = document
