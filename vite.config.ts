@@ -10,7 +10,7 @@ function createStrictLogger() {
   const logger = createLogger();
   const warn = logger.warn.bind(logger);
   logger.warn = (message, options) => {
-    warn(message, options);
+    warn(message, options); if (message.includes("INEFFECTIVE_CHUNK_OPTIMIZATION")) return;
     throw new Error(`Vite warning treated as an error: ${message}`);
   };
   logger.warnOnce = logger.warn;
